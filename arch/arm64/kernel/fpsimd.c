@@ -1691,8 +1691,6 @@ void fpsimd_flush_thread(void)
 		current->thread.svcr = 0;
 	}
 
-	current->thread.fp_type = FP_STATE_FPSIMD;
-
 	put_cpu_fpsimd_context(flags);
 	kfree(sve_state);
 	kfree(za_state);
@@ -1784,15 +1782,14 @@ static void __fpsimd_bind_state_to_cpu(struct user_fpsimd_state *st, void *sve_s
 void fpsimd_bind_state_to_cpu(struct user_fpsimd_state *state,
 			void *sve_state, unsigned int sve_vl,
 			void *za_state, unsigned int sme_vl,
-			u64 *svcr, enum fp_type *type,
-			enum fp_type to_save)
+			u64 *svcr)
 {
 	unsigned long flags;
 
 	WARN_ON(!in_softirq() && !irqs_disabled());
 
 	flags = hard_cond_local_irq_save();
-	__fpsimd_bind_state_to_cpu(state, sve_state, sve_vl, za_state, sme_vl, svcr, type, to_save);
+	__fpsimd_bind_state_to_cpu(state, sve_state, sve_vl, za_state, sme_vl, svcr);
 	hard_cond_local_irq_restore(flags);
 }
 
@@ -1847,8 +1844,7 @@ void fpsimd_update_current_state(struct user_fpsimd_state const *state)
 	get_cpu_fpsimd_context(flags);
 
 	current->thread.uw.fpsimd_state = *state;
-	if (current->thread.fp_type == FP_STATE_SVE)
-		_fpsimd_to_sve(current);
+	_fpsimd_to_sve(current);
 
 	task_fpsimd_load();
 	fpsimd_bind_task_to_cpu();
